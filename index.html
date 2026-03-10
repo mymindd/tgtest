@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>City & Airport Code Quiz</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Kanit', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            padding: 16px;
+            overflow-x: hidden;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 2rem;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+            width: 100%;
+            max-width: 400px;
+            padding: 24px;
+        }
+        input:focus {
+            outline: none;
+            border-color: #8b5cf6;
+            box-shadow: 0 0 0 4px rgba(139, 92, 246, 0.15);
+        }
+        /* ปรับแต่งสำหรับการกดบนมือถือ */
+        input {
+            -webkit-appearance: none;
+            border-radius: 12px;
+            font-size: 1.25rem !important; /* ป้องกัน iOS Auto-zoom */
+        }
+        .shake {
+            animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+        }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="glass-card">
+        <!-- Header -->
+        <div class="flex flex-col items-center mb-6">
+            <div class="bg-purple-100 p-3 rounded-full mb-3">
+                <i data-lucide="plane" class="text-purple-600 w-8 h-8"></i>
+            </div>
+            <h1 class="text-2xl font-bold text-gray-800">Airport Quiz</h1>
+            <p class="text-gray-500 text-sm">ทายรหัสให้ถูกต้องเพื่อสะสมแต้ม</p>
+        </div>
+
+        <!-- Question Section -->
+        <div class="bg-gray-50 rounded-2xl p-6 mb-6 border border-gray-100 relative overflow-hidden">
+            <div class="absolute top-0 right-0 p-2 opacity-10">
+                <i data-lucide="map-pin" class="w-12 h-12"></i>
+            </div>
+            <span class="text-xs text-purple-600 font-bold uppercase tracking-widest">Target City</span>
+            <div id="city-display" class="text-3xl font-bold text-gray-900 mt-1 break-words">กำลังโหลด...</div>
+        </div>
+
+        <!-- Input Form -->
+        <div class="space-y-4">
+            <div class="relative">
+                <label class="text-xs font-semibold text-gray-500 ml-1 mb-1 block">CITY CODE (3 letters)</label>
+                <input type="text" id="input-city" maxlength="3" inputmode="text" autocomplete="off"
+                       class="w-full p-4 border border-gray-200 rounded-xl uppercase text-center font-mono text-2xl tracking-widest transition-all"
+                       placeholder="---">
+            </div>
+            
+            <div class="relative">
+                <label class="text-xs font-semibold text-gray-500 ml-1 mb-1 block">AIRPORT CODE (3 letters)</label>
+                <input type="text" id="input-airport" maxlength="3" inputmode="text" autocomplete="off"
+                       class="w-full p-4 border border-gray-200 rounded-xl uppercase text-center font-mono text-2xl tracking-widest transition-all"
+                       placeholder="---">
+            </div>
+
+            <div class="relative">
+                <label class="text-xs font-semibold text-gray-500 ml-1 mb-1 block">COUNTRY (2 letters)</label>
+                <input type="text" id="input-country" maxlength="2" inputmode="text" autocomplete="off"
+                       class="w-full p-4 border border-gray-200 rounded-xl uppercase text-center font-mono text-2xl tracking-widest transition-all"
+                       placeholder="--">
+            </div>
+        </div>
+
+        <button onclick="checkAnswer()" 
+                class="w-full mt-8 bg-purple-600 hover:bg-purple-700 text-white font-bold py-4 rounded-2xl shadow-lg shadow-purple-200 transition duration-200 active:scale-95 flex items-center justify-center gap-2">
+            <i data-lucide="check-circle" class="w-5 h-5"></i>
+            ตรวจสอบคำตอบ
+        </button>
+
+        <!-- Feedback Area -->
+        <div id="feedback" class="mt-4 h-6 text-sm font-semibold text-center"></div>
+        
+        <!-- Footer Stats -->
+        <div class="mt-6 flex justify-between items-center text-sm border-t pt-5 border-gray-100">
+            <div class="flex items-center gap-2">
+                <i data-lucide="trophy" class="text-yellow-500 w-4 h-4"></i>
+                <span class="text-gray-600">Score: <span id="score" class="font-bold text-purple-600">0</span></span>
+            </div>
+            <div id="remaining-count" class="text-gray-400 bg-gray-100 px-3 py-1 rounded-full text-xs font-medium">
+                เหลืออีก: -
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ข้อมูลอ้างอิง อัปเดตจากไฟล์ล่าสุด
+        const cityData = [
+            { name: "Bangalore", city: "BLR", airport: "BLR", country: "IN" },
+            { name: "Bangkok", city: "BKK", airport: "BKK", country: "TH" },
+            { name: "Beijing", city: "BJS", airport: "PEK", country: "CN" },
+            { name: "Brussels", city: "BRU", airport: "BRU", country: "BE" },
+            { name: "Charles de Gaulle", city: "PAR", airport: "CDG", country: "FR" },
+            { name: "Chengdu", city: "CTU", airport: "TFU", country: "CN" },
+            { name: "Chennai", city: "MAA", airport: "MAA", country: "IN" },
+            { name: "Chiang Mai", city: "CNX", airport: "CNX", country: "TH" },
+            { name: "Chiang Rai", city: "CEI", airport: "CEI", country: "TH" },
+            { name: "Colombo", city: "CMB", airport: "CMB", country: "LK" },
+            { name: "Copenhagen", city: "CPH", airport: "CPH", country: "DK" },
+            { name: "Delhi", city: "DEL", airport: "DEL", country: "IN" },
+            { name: "Denpasar", city: "DPS", airport: "DPS", country: "ID" },
+            { name: "Dhaka", city: "DAC", airport: "DAC", country: "BD" },
+            { name: "Frankfurt", city: "FRA", airport: "FRA", country: "DE" },
+            { name: "Fukuoka", city: "FUK", airport: "FUK", country: "JP" },
+            { name: "Gaya", city: "GAY", airport: "GAY", country: "IN" },
+            { name: "Guangzhou", city: "CAN", airport: "CAN", country: "CN" },
+            { name: "Haneda INTL", city: "TYO", airport: "HND", country: "JP" },
+            { name: "Hanoi", city: "HAN", airport: "HAN", country: "VN" },
+            { name: "Hat Yai", city: "HDY", airport: "HDY", country: "TH" },
+            { name: "Heathrow", city: "LON", airport: "LHR", country: "GB" },
+            { name: "Ho Chi Minh", city: "SGN", airport: "SGN", country: "VN" },
+            { name: "Hongkong", city: "HKG", airport: "HKG", country: "HK" },
+            { name: "Hyderabad", city: "HYD", airport: "HYD", country: "IN" },
+            { name: "Incheon INTL", city: "SEL", airport: "ICN", country: "KR" },
+            { name: "Islamabad", city: "ISB", airport: "ISB", country: "PK" },
+            { name: "Istanbul", city: "IST", airport: "IST", country: "TR" },
+            { name: "Jakarta", city: "JKT", airport: "CGK", country: "ID" },
+            { name: "Kansai INTL", city: "OSA", airport: "KIX", country: "JP" },
+            { name: "Kaohsiung", city: "KHH", airport: "KHH", country: "TW" },
+            { name: "Karachi", city: "KHI", airport: "KHI", country: "PK" },
+            { name: "Kathmandu", city: "KTM", airport: "KTM", country: "NP" },
+            { name: "Kolkata", city: "CCU", airport: "CCU", country: "IN" },
+            { name: "Krabi", city: "KBV", airport: "KBV", country: "TH" },
+            { name: "Krong ta khamau", city: "KTI", airport: "KTI", country: "KH" },
+            { name: "Kuala Lumpur", city: "KUL", airport: "KUL", country: "MY" },
+            { name: "Kunming", city: "KMG", airport: "KMG", country: "CN" },
+            { name: "Kuwait", city: "KWI", airport: "KWI", country: "KW" },
+            { name: "Lahore", city: "LHE", airport: "LHE", country: "PK" },
+            { name: "London", city: "LON", airport: "LHR", country: "GB" },
+            { name: "Manila", city: "MNL", airport: "MNL", country: "PH" },
+            { name: "Melbourne", city: "MEL", airport: "MEL", country: "AU" },
+            { name: "Mumbai", city: "BOM", airport: "BOM", country: "IN" },
+            { name: "Munich", city: "MUC", airport: "MUC", country: "DE" },
+            { name: "Nagoya", city: "NGO", airport: "NGO", country: "JP" },
+            { name: "Narita INTL", city: "TYO", airport: "NRT", country: "JP" },
+            { name: "New Chitose INTL", city: "CTS", airport: "CTS", country: "JP" },
+            { name: "Oslo", city: "OSL", airport: "OSL", country: "NO" },
+            { name: "Paris", city: "PAR", airport: "CDG", country: "FR" },
+            { name: "Penang", city: "PEN", airport: "PEN", country: "MY" },
+            { name: "Perth", city: "PER", airport: "PER", country: "AU" },
+            { name: "Phuket", city: "HKT", airport: "HKT", country: "TH" },
+            { name: "Seoul", city: "SEL", airport: "ICN", country: "KR" },
+            { name: "Shanghai", city: "SHA", airport: "PVG", country: "CN" },
+            { name: "Siemreap", city: "SAI", airport: "SAI", country: "KH" },
+            { name: "Singapore", city: "SIN", airport: "SIN", country: "SG" },
+            { name: "Stockholm", city: "STO", airport: "ARN", country: "SE" },
+            { name: "Sydney", city: "SYD", airport: "SYD", country: "AU" },
+            { name: "Taipei", city: "TPE", airport: "TPE", country: "TW" },
+            { name: "Tokyo", city: "TYO", airport: "HND", country: "JP" },
+            { name: "Ubon Ratchathani", city: "UBP", airport: "UBP", country: "TH" },
+            { name: "Vientiane", city: "VTE", airport: "VTE", country: "LA" },
+            { name: "Yangon", city: "RGN", airport: "RGN", country: "MM" },
+            { name: "Zurich", city: "ZRH", airport: "ZRH", country: "CH" }
+        ];
+
+        let availableCities = [...cityData];
+        let currentCity = {};
+        let score = 0;
+
+        // Initialize Lucide Icons
+        lucide.createIcons();
+
+        // Auto-tab logic
+        const inputs = [
+            document.getElementById('input-city'),
+            document.getElementById('input-airport'),
+            document.getElementById('input-country')
+        ];
+
+        inputs.forEach((input, index) => {
+            input.addEventListener('input', (e) => {
+                const maxLength = parseInt(input.getAttribute('maxlength'));
+                const currentLength = input.value.length;
+                
+                if (currentLength >= maxLength && index < inputs.length - 1) {
+                    inputs[index + 1].focus();
+                }
+                
+                const feedback = document.getElementById('feedback');
+                if (feedback.innerText.includes("ยังไม่ถูกต้อง")) {
+                    feedback.innerText = "";
+                }
+            });
+        });
+
+        function initGame() {
+            if (availableCities.length === 0) {
+                availableCities = [...cityData];
+                showFeedback("เริ่มรอบใหม่! เล่นครบทุกเมืองแล้ว", "text-blue-600");
+            }
+
+            const randomIndex = Math.floor(Math.random() * availableCities.length);
+            currentCity = availableCities[randomIndex];
+            availableCities.splice(randomIndex, 1);
+            
+            document.getElementById('city-display').innerText = currentCity.name;
+            document.getElementById('remaining-count').innerText = `เหลืออีก: ${availableCities.length} เมือง`;
+            
+            inputs.forEach(input => input.value = "");
+            inputs[0].focus();
+        }
+
+        function showFeedback(text, colorClass) {
+            const feedback = document.getElementById('feedback');
+            feedback.innerText = text;
+            feedback.className = `mt-4 h-6 text-sm font-bold text-center ${colorClass}`;
+        }
+
+        function checkAnswer() {
+            const inCity = inputs[0].value.trim().toUpperCase();
+            const inAir = inputs[1].value.trim().toUpperCase();
+            const inCountry = inputs[2].value.trim().toUpperCase();
+
+            if (inCity === currentCity.city && inAir === currentCity.airport && inCountry === currentCity.country) {
+                showFeedback("ถูกต้อง! 🎉 กำลังโหลดข้อถัดไป...", "text-green-600");
+                score++;
+                document.getElementById('score').innerText = score;
+                
+                setTimeout(initGame, 1200);
+            } else {
+                showFeedback("ยังไม่ถูกต้อง ลองใหม่อีกครั้ง! ❌", "text-red-600");
+                const card = document.querySelector('.glass-card');
+                card.classList.add('shake');
+                setTimeout(() => card.classList.remove('shake'), 500);
+            }
+        }
+
+        document.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') checkAnswer();
+        });
+
+        window.onload = initGame;
+    </script>
+</body>
+</html>
